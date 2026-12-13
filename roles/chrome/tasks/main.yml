@@ -1,16 +1,26 @@
 ---
-- name: Download Google Chrome
-  ansible.builtin.get_url:
-    url: https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-    dest: /tmp/google-chrome-stable_current_amd64.deb
-    mode: '0644'
+- name: Check if Google Chrome is installed
+  ansible.builtin.stat:
+    path: /usr/bin/google-chrome-stable
+  register: chrome_binary
 
+# O pacote .deb configura o repositório apt da Google: depois da instalação,
+# as atualizações chegam pelo apt upgrade, então só baixamos se não estiver instalado.
 - name: Install Google Chrome
-  ansible.builtin.apt:
-    deb: /tmp/google-chrome-stable_current_amd64.deb
-  become: yes
+  when: not chrome_binary.stat.exists
+  block:
+    - name: Download Google Chrome
+      ansible.builtin.get_url:
+        url: https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+        dest: /tmp/google-chrome-stable_current_amd64.deb
+        mode: '0644'
 
-- name: Remove Chrome installer
-  ansible.builtin.file:
-    path: /tmp/google-chrome-stable_current_amd64.deb
-    state: absent
+    - name: Install Google Chrome
+      ansible.builtin.apt:
+        deb: /tmp/google-chrome-stable_current_amd64.deb
+      become: yes
+
+    - name: Remove Chrome installer
+      ansible.builtin.file:
+        path: /tmp/google-chrome-stable_current_amd64.deb
+        state: absent
